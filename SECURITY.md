@@ -1,0 +1,32 @@
+# SecureDrop security model
+
+## Assets
+
+- User credentials and active sessions
+- File contents and file metadata
+- Share-link tokens and optional share passwords
+- Audit history
+- Object-storage credentials
+
+## Threats and controls
+
+| Threat | Control | Verification |
+| --- | --- | --- |
+| Password database compromise | Argon2 password hashes | Authentication tests never store plaintext passwords |
+| Stolen session token | Only token hashes are stored; sessions expire and can be revoked | Login/logout tests |
+| Insecure direct object reference | Every private file operation filters by authenticated owner | File ownership tests |
+| Guessable share URL | 256-bit random token; only its SHA-256 hash is stored | Share-token implementation |
+| Link replay after expiry/revocation | Server checks status on every request | Share-link tests |
+| Download-limit race | PostgreSQL row lock around access decision and counter update | PostgreSQL integration coverage planned |
+| Oversized upload | Streaming size limit and partial-file cleanup | Upload implementation |
+| Public object-storage exposure | Backend-only storage credentials and server-side authorization | S3 adapter and deployment configuration |
+| Brute-force authentication | Per-IP in-memory rate limit for login and registration | Rate limiter unit coverage planned |
+| Secret leakage in logs | Audit metadata excludes passwords, raw tokens, and file contents | Audit helper contract |
+
+## Known limitations before production
+
+- The current rate limiter is process-local. A multi-instance deployment should use a shared Redis-backed limiter.
+- Local storage is suitable for development only; production should use private S3 buckets with least-privilege credentials.
+- File type validation currently uses the client-provided MIME type. Production should add content signature inspection and malware scanning.
+- Database schema creation is currently startup-based. Production should use versioned Alembic migrations.
+- Audit events are persisted but an administrative audit viewer is not implemented yet.

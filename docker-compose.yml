@@ -1,0 +1,32 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: securedrop
+      POSTGRES_USER: securedrop
+      POSTGRES_PASSWORD: securedrop-local-only
+    ports:
+      - "5432:5432"
+    volumes:
+      - securedrop-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U securedrop -d securedrop"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  object-storage:
+    image: rustfs/rustfs:latest
+    profiles: ["s3"]
+    environment:
+      RUSTFS_ACCESS_KEY: minioadmin
+      RUSTFS_SECRET_KEY: minioadmin
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - securedrop-object-storage:/data
+
+volumes:
+  securedrop-postgres:
+  securedrop-object-storage:

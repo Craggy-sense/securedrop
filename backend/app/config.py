@@ -1,0 +1,21 @@
+import os
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Settings:
+    database_url: str = os.getenv(
+        "SECUREDROP_DATABASE_URL", "sqlite+pysqlite:///./securedrop.db"
+    )
+    session_ttl_seconds: int = int(
+        os.getenv("SECUREDROP_SESSION_TTL_SECONDS", "3600")
+    )
+    storage_path: str = os.getenv("SECUREDROP_STORAGE_PATH", "./storage")
+    storage_backend: str = os.getenv("SECUREDROP_STORAGE_BACKEND", "local")
+    s3_endpoint_url: str = os.getenv("SECUREDROP_S3_ENDPOINT_URL", "http://127.0.0.1:9000")
+    s3_bucket: str = os.getenv("SECUREDROP_S3_BUCKET", "securedrop")
+    s3_access_key: str = os.getenv("SECUREDROP_S3_ACCESS_KEY", "minioadmin")
+    s3_secret_key: str = os.getenv("SECUREDROP_S3_SECRET_KEY", "minioadmin")
+
+
+settings = Settings()
