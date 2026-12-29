@@ -9,6 +9,7 @@ storage abstraction, and testable cloud-ready architecture.
 - Argon2 password hashing and opaque, revocable bearer sessions
 - Server-side ownership checks for every private file operation
 - Streaming uploads with a 10 MB limit and an allowlist of content types
+- Lightweight file-signature checks to reject obvious MIME spoofing
 - Share links with expiration, optional password protection, download limits, and revocation
 - Hashed share tokens: the raw token is returned once and never stored
 - Audit records for security-relevant share events
@@ -112,7 +113,7 @@ cd ../frontend
 npm run build
 ```
 
-The current baseline is 16 backend tests plus a successful TypeScript/Vite
+The current baseline is 17 backend tests plus a successful TypeScript/Vite
 production build. GitHub Actions runs both checks on every push and pull request.
 
 ## Security notes

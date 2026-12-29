@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from .auth import get_current_user
 from .db import get_db
+from .file_validation import has_valid_signature
 from .models import FileRecord, User
 from .schemas import FileResponseModel
 from .storage import get_file_store
@@ -32,6 +33,8 @@ async def upload_file(
         raise HTTPException(status_code=400, detail="A valid filename is required")
     if upload.content_type not in ALLOWED_CONTENT_TYPES:
         raise HTTPException(status_code=415, detail="File type is not allowed")
+    if not await has_valid_signature(upload, upload.content_type):
+        raise HTTPException(status_code=415, detail="File signature does not match its content type")
 
     try:
         storage_key, size_bytes = await get_file_store().save(upload, max_size=MAX_FILE_SIZE)

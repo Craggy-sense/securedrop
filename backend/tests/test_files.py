@@ -71,3 +71,17 @@ def test_upload_rejects_unsupported_types_and_sanitizes_filename():
         assert accepted.json()["original_name"] == "report.txt"
     finally:
         client.__exit__(None, None, None)
+
+
+def test_upload_rejects_mismatched_file_signature():
+    client, headers = authenticated_client()
+    try:
+        response = client.post(
+            "/files",
+            headers=headers,
+            files={"upload": ("report.pdf", b"this is not a PDF", "application/pdf")},
+        )
+        assert response.status_code == 415
+        assert response.json()["detail"] == "File signature does not match its content type"
+    finally:
+        client.__exit__(None, None, None)
