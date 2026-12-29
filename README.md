@@ -112,7 +112,7 @@ cd ../frontend
 npm run build
 ```
 
-The current baseline is 11 backend tests plus a successful TypeScript/Vite
+The current baseline is 16 backend tests plus a successful TypeScript/Vite
 production build. GitHub Actions runs both checks on every push and pull request.
 
 ## Security notes

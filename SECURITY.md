@@ -31,4 +31,4 @@
 - File type validation currently uses the client-provided MIME type. Production should add content signature inspection and malware scanning.
 - Database schema creation is currently startup-based. Production should use versioned Alembic migrations.
 - Audit events are persisted but an administrative audit viewer is not implemented yet.
-- The S3-compatible path has adapter-level tests but still needs a live RustFS/AWS integration test in CI.
+- The S3-compatible path has an emulator-backed round-trip test; a live RustFS/AWS integration test remains a deployment-stage check.
