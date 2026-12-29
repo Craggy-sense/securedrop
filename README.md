@@ -94,6 +94,9 @@ SECUREDROP_RATE_LIMIT_BACKEND=redis
 SECUREDROP_REDIS_URL=redis://127.0.0.1:6379/0
 ```
 
+Set `SECUREDROP_CORS_ORIGINS` to a comma-separated list containing only the
+deployed frontend origin before exposing the API publicly.
+
 ### Database migrations
 
 Local development auto-creates tables by default. For a deployment-style setup,
