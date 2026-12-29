@@ -1,17 +1,39 @@
 # SecureDrop
 
-SecureDrop is a security-first file-sharing platform for controlled uploads and downloads.
+SecureDrop is a security-first file-sharing service for uploads, private storage,
+and controlled access links. It demonstrates authorization, secure token handling,
+storage abstraction, and testable cloud-ready architecture.
 
-## Milestone 1
+## What it demonstrates
 
-This milestone establishes the local development shape:
+- Argon2 password hashing and opaque, revocable bearer sessions
+- Server-side ownership checks for every private file operation
+- Streaming uploads with a 10 MB limit and an allowlist of content types
+- Share links with expiration, optional password protection, download limits, and revocation
+- Hashed share tokens: the raw token is returned once and never stored
+- Audit records for security-relevant share events
+- Security headers and an explicit CORS policy
+- Local filesystem development with a PostgreSQL- and S3-compatible storage path
+- Automated backend tests, frontend type-checking, and CI
 
-- FastAPI backend with a health endpoint
-- React + TypeScript frontend
-- Separate application layers for future authentication, authorization, storage, and audit logging
-- No credentials or cloud configuration committed to the repository
+## Architecture
 
-## Run the backend
+```mermaid
+flowchart LR
+  Browser[React + TypeScript] -->|Bearer session| API[FastAPI API]
+  API --> DB[(SQLite or PostgreSQL)]
+  API --> Store[Storage adapter]
+  Store --> Local[Local filesystem]
+  Store -. optional .-> S3[RustFS or AWS S3]
+  API --> Audit[Audit records]
+```
+
+The browser never receives storage credentials. The API owns authentication,
+authorization, token validation, and storage access.
+
+## Local demo
+
+### 1. Start the API
 
 ```bash
 cd backend
@@ -21,10 +43,9 @@ python3 -m pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
-The API is available at `http://127.0.0.1:8000` and the health endpoint is
-`http://127.0.0.1:8000/health`.
+The API runs at `http://127.0.0.1:8000`.
 
-## Run the frontend
+### 2. Start the frontend
 
 ```bash
 cd frontend
@@ -32,65 +53,77 @@ npm install
 npm run dev
 ```
 
-The frontend runs at `http://127.0.0.1:5173`.
+Open `http://127.0.0.1:5173` and try this flow:
 
-## Current API surface
+1. Register and log in.
+2. Upload a PDF, PNG, JPEG, or `.txt` file.
+3. Create a share link with an optional 12-character password.
+4. Open the generated `/share/<token>` page in another tab.
+5. Download with the password, then revoke the link from the dashboard.
 
-- `GET /health` - process readiness check
-- `POST /auth/register` - create an account with an Argon2-hashed password
-- `POST /auth/login` - issue an opaque bearer session token
-- `POST /auth/logout` - revoke the current session
-- `GET /auth/me` - return the authenticated user
-- `POST /files` - upload an owned file
-- `GET /files` - list the current user's files
-- `GET /files/{id}/download` - download an owned file
-- `DELETE /files/{id}` - delete an owned file
-- `POST /shares` - create a controlled share link
-- `GET /shares` - list the current user's share links
-- `DELETE /shares/{id}` - revoke an owned share link
-- `GET /shares/{token}/download` - access a public share link
+### Optional PostgreSQL and S3-compatible storage
 
-The current storage adapter writes locally for development. The API keeps storage
-behind an adapter so RustFS or AWS S3 can replace it without changing ownership
-checks or client routes. Share passwords are sent in the `X-Share-Password`
-header so they do not appear in URLs or normal browser history.
+The default developer mode uses SQLite and the local filesystem. To run the
+containerized dependencies:
 
-## Start local infrastructure
+```bash
+docker compose up -d
+```
 
-Docker is optional for the default filesystem mode. To run PostgreSQL and
-RustFS locally (optional S3 profile):
+For the optional S3-compatible profile, install or pull the RustFS image first,
+then run:
 
 ```bash
 docker compose --profile s3 up -d
 cp .env.example .env
 set -a && source .env && set +a
-cd backend
-uvicorn app.main:app --reload
 ```
 
-RustFS's S3 endpoint is available at `http://127.0.0.1:9000`. The local S3
-credentials are development-only values.
+RustFS is available at `http://127.0.0.1:9000`; the development credentials in
+`.env.example` are not production credentials.
 
-## Production-readiness notes
+## API surface
 
-See [SECURITY.md](SECURITY.md) for the threat model, implemented controls, and
-known limitations. The current rate limiter is intentionally process-local;
-replace it with shared infrastructure such as Redis before running multiple API
-instances. Use versioned database migrations and a private S3 bucket for a
-production deployment.
+| Method | Route | Purpose |
+| --- | --- | --- |
+| GET | `/health` | Readiness check |
+| POST | `/auth/register` | Create an account |
+| POST | `/auth/login` | Issue a session |
+| POST | `/auth/logout` | Revoke the current session |
+| GET | `/auth/me` | Read the current user |
+| POST | `/files` | Upload an owned file |
+| GET | `/files` | List owned files |
+| GET | `/files/{id}/download` | Download an owned file |
+| DELETE | `/files/{id}` | Delete an owned file |
+| POST | `/shares` | Create a controlled link |
+| GET | `/shares` | List owned links |
+| DELETE | `/shares/{id}` | Revoke an owned link |
+| GET | `/shares/{token}/download` | Download through a public link |
 
-## Run backend tests
+## Verification
 
 ```bash
 cd backend
-python3 -m pip install -r requirements-dev.txt
-pytest
+pytest -q
+
+cd ../frontend
+npm run build
 ```
+
+The current baseline is 11 backend tests plus a successful TypeScript/Vite
+production build. GitHub Actions runs both checks on every push and pull request.
+
+## Security notes
+
+See [SECURITY.md](SECURITY.md) for the threat model, implemented controls, and
+known limitations. Before production use, replace the process-local rate limiter
+with shared infrastructure, add versioned database migrations, use a private
+bucket with least-privilege credentials, and configure TLS and secret management.
 
 ## Engineering principles
 
 - Authorization is enforced on the server, never only in the browser.
-- File contents and secrets are never written to logs.
+- File contents, passwords, and raw share tokens are not written to logs.
 - Storage credentials stay behind the backend.
-- Security behavior is covered by tests before it is expanded.
-- Every significant design choice is documented and explainable.
+- Security behavior is covered by tests before features are expanded.
+- Design decisions are documented so the system is understandable and maintainable.
