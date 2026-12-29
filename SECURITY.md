@@ -30,6 +30,6 @@
 - The current rate limiter is process-local. A multi-instance deployment should use a shared Redis-backed limiter.
 - Local storage is suitable for development only; production should use private S3 buckets with least-privilege credentials.
 - File signature validation is lightweight and does not detect malware. Production should add a dedicated malware-scanning pipeline and quarantine workflow.
-- Database schema creation is currently startup-based. Production should use versioned Alembic migrations.
+- Local development can create tables at startup, while deployment-style environments can disable that behavior and require versioned Alembic migrations.
 - Audit events are persisted but an administrative audit viewer is not implemented yet.
 - The S3-compatible path has an emulator-backed round-trip test; a live RustFS/AWS integration test remains a deployment-stage check.

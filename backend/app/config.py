@@ -16,6 +16,7 @@ class Settings:
     s3_bucket: str = os.getenv("SECUREDROP_S3_BUCKET", "securedrop")
     s3_access_key: str = os.getenv("SECUREDROP_S3_ACCESS_KEY", "minioadmin")
     s3_secret_key: str = os.getenv("SECUREDROP_S3_SECRET_KEY", "minioadmin")
+    auto_create_tables: bool = os.getenv("SECUREDROP_AUTO_CREATE_TABLES", "true").lower() == "true"
 
 
 settings = Settings()

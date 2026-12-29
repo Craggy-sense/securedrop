@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from .db import create_tables
+from .config import settings
 from .routes_auth import router as auth_router
 from .routes_files import router as files_router
 from .routes_shares import router as shares_router
@@ -23,7 +24,8 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    create_tables()
+    if settings.auto_create_tables:
+        create_tables()
     # Fail clearly during startup when an explicitly configured storage backend
     # is unavailable, rather than failing later on the first file request.
     get_file_store()

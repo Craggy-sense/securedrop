@@ -85,6 +85,20 @@ set -a && source .env && set +a
 RustFS is available at `http://127.0.0.1:9000`; the development credentials in
 `.env.example` are not production credentials.
 
+### Database migrations
+
+Local development auto-creates tables by default. For a deployment-style setup,
+disable that behavior and run the versioned migration explicitly:
+
+```bash
+cd backend
+SECUREDROP_AUTO_CREATE_TABLES=false .venv/bin/alembic upgrade head
+SECUREDROP_AUTO_CREATE_TABLES=false .venv/bin/uvicorn app.main:app --reload
+```
+
+Create a future migration with `alembic revision --autogenerate -m "describe the change"`,
+then review the generated SQL before applying it.
+
 ## API surface
 
 | Method | Route | Purpose |

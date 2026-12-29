@@ -18,6 +18,7 @@ jobs:
           python-version: "3.13"
       - run: python -m venv .venv
       - run: .venv/bin/python -m pip install -r requirements-dev.txt
+      - run: SECUREDROP_DATABASE_URL=sqlite+pysqlite:///./ci-migration.db .venv/bin/alembic upgrade head
       - run: .venv/bin/pytest
 
   frontend:
