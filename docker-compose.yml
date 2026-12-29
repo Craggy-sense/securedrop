@@ -27,6 +27,17 @@ services:
     volumes:
       - securedrop-object-storage:/data
 
+  redis:
+    image: redis:7-alpine
+    profiles: ["redis"]
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
 volumes:
   securedrop-postgres:
   securedrop-object-storage:

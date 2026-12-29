@@ -8,6 +8,29 @@ on:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: securedrop
+          POSTGRES_USER: securedrop
+          POSTGRES_PASSWORD: securedrop-local-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U securedrop -d securedrop"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     defaults:
       run:
         working-directory: backend
@@ -20,6 +43,14 @@ jobs:
       - run: .venv/bin/python -m pip install -r requirements-dev.txt
       - run: SECUREDROP_DATABASE_URL=sqlite+pysqlite:///./ci-migration.db .venv/bin/alembic upgrade head
       - run: .venv/bin/pytest
+      - name: Verify PostgreSQL migration and concurrency
+        env:
+          SECUREDROP_DATABASE_URL: postgresql+psycopg://securedrop:securedrop-local-only@127.0.0.1:5432/securedrop
+          SECUREDROP_RATE_LIMIT_BACKEND: redis
+          SECUREDROP_REDIS_URL: redis://127.0.0.1:6379/0
+        run: |
+          .venv/bin/alembic upgrade head
+          .venv/bin/pytest -q tests/test_concurrency_postgres.py
 
   frontend:
     runs-on: ubuntu-latest

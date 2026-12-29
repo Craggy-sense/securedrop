@@ -10,7 +10,7 @@ from .db import get_db
 from .models import SessionToken, User
 from .schemas import LoginRequest, RegisterRequest, TokenResponse, UserResponse
 from .security import hash_password, issue_session, verify_password
-from .rate_limit import auth_rate_limiter
+from .rate_limit import get_rate_limiter
 
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
@@ -18,7 +18,7 @@ router = APIRouter(prefix="/auth", tags=["authentication"])
 
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 def register(payload: RegisterRequest, request: Request, db: Session = Depends(get_db)) -> User:
-    auth_rate_limiter.check(request)
+    get_rate_limiter().check(request)
     email = str(payload.email).lower()
     user = User(email=email, password_hash=hash_password(payload.password))
     db.add(user)
@@ -33,7 +33,7 @@ def register(payload: RegisterRequest, request: Request, db: Session = Depends(g
 
 @router.post("/login", response_model=TokenResponse)
 def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)) -> TokenResponse:
-    auth_rate_limiter.check(request)
+    get_rate_limiter().check(request)
     user = db.scalar(select(User).where(User.email == str(payload.email).lower()))
     if user is None or not verify_password(payload.password, user.password_hash):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")

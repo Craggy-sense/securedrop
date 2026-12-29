@@ -16,6 +16,7 @@ storage abstraction, and testable cloud-ready architecture.
 - Security headers and an explicit CORS policy
 - Local filesystem development with a PostgreSQL- and S3-compatible storage path
 - Automated backend tests, frontend type-checking, and CI
+- Optional Redis-backed rate limiting for multi-instance deployments
 
 ## Architecture
 
@@ -85,6 +86,14 @@ set -a && source .env && set +a
 RustFS is available at `http://127.0.0.1:9000`; the development credentials in
 `.env.example` are not production credentials.
 
+For shared rate limiting, start Redis and select it explicitly:
+
+```bash
+docker compose --profile redis up -d
+SECUREDROP_RATE_LIMIT_BACKEND=redis
+SECUREDROP_REDIS_URL=redis://127.0.0.1:6379/0
+```
+
 ### Database migrations
 
 Local development auto-creates tables by default. For a deployment-style setup,
@@ -127,8 +136,9 @@ cd ../frontend
 npm run build
 ```
 
-The current baseline is 17 backend tests plus a successful TypeScript/Vite
-production build. GitHub Actions runs both checks on every push and pull request.
+The current baseline is 18 backend tests plus a successful TypeScript/Vite
+production build. GitHub Actions also verifies Alembic against PostgreSQL,
+Redis-backed startup, and the PostgreSQL download-limit concurrency test.
 
 ## Security notes
 

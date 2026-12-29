@@ -23,11 +23,12 @@
 | Public object-storage exposure | Backend-only storage credentials and server-side authorization | S3 adapter and deployment configuration |
 | Misconfigured object storage | Storage is initialized through an explicit factory during application startup; permission and connectivity errors fail clearly | Storage adapter tests |
 | Brute-force authentication | Per-IP in-memory rate limit for login and registration | Rate limiter unit coverage planned |
+| Distributed brute-force protection | Optional Redis-backed atomic counter for multi-instance deployments | Redis-backed CI startup check |
 | Secret leakage in logs | Audit metadata excludes passwords, raw tokens, and file contents | Audit helper contract |
 
 ## Known limitations before production
 
-- The current rate limiter is process-local. A multi-instance deployment should use a shared Redis-backed limiter.
+- The default rate limiter is process-local for simple local development. Multi-instance deployments should select the Redis-backed limiter and protect Redis with network controls and credentials.
 - Local storage is suitable for development only; production should use private S3 buckets with least-privilege credentials.
 - File signature validation is lightweight and does not detect malware. Production should add a dedicated malware-scanning pipeline and quarantine workflow.
 - Local development can create tables at startup, while deployment-style environments can disable that behavior and require versioned Alembic migrations.

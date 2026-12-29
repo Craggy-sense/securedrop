@@ -2,7 +2,7 @@ import os
 import pytest
 
 
-os.environ["SECUREDROP_DATABASE_URL"] = "sqlite+pysqlite:///:memory:"
+os.environ.setdefault("SECUREDROP_DATABASE_URL", "sqlite+pysqlite:///:memory:")
 
 from app.db import Base, engine
 
