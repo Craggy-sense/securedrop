@@ -8,6 +8,7 @@ from .db import create_tables
 from .routes_auth import router as auth_router
 from .routes_files import router as files_router
 from .routes_shares import router as shares_router
+from .storage import get_file_store
 
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
@@ -23,6 +24,9 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     create_tables()
+    # Fail clearly during startup when an explicitly configured storage backend
+    # is unavailable, rather than failing later on the first file request.
+    get_file_store()
     yield
 
 

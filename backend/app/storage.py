@@ -1,10 +1,11 @@
 from pathlib import Path
 from tempfile import SpooledTemporaryFile
 from uuid import uuid4
+from functools import lru_cache
 
 import boto3
-from botocore.exceptions import ClientError
 from botocore.config import Config
+from botocore.exceptions import BotoCoreError, ClientError
 from fastapi import UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
 
@@ -15,8 +16,8 @@ CHUNK_SIZE = 1024 * 1024
 
 
 class LocalFileStore:
-    def __init__(self, root: str = settings.storage_path):
-        self.root = Path(root)
+    def __init__(self, root: str | None = None):
+        self.root = Path(root or settings.storage_path)
         self.root.mkdir(parents=True, exist_ok=True)
 
     async def save(self, upload: UploadFile, max_size: int | None = None) -> tuple[str, int]:
@@ -46,20 +47,32 @@ class LocalFileStore:
 
 
 class S3FileStore:
-    def __init__(self):
+    def __init__(self, configuration=settings):
         self.client = boto3.client(
             "s3",
-            endpoint_url=settings.s3_endpoint_url,
-            aws_access_key_id=settings.s3_access_key,
-            aws_secret_access_key=settings.s3_secret_key,
+            endpoint_url=configuration.s3_endpoint_url,
+            aws_access_key_id=configuration.s3_access_key,
+            aws_secret_access_key=configuration.s3_secret_key,
             region_name="us-east-1",
             config=Config(s3={"addressing_style": "path"}),
         )
-        self.bucket = settings.s3_bucket
+        self.bucket = configuration.s3_bucket
         try:
             self.client.head_bucket(Bucket=self.bucket)
-        except ClientError:
-            self.client.create_bucket(Bucket=self.bucket)
+        except ClientError as error:
+            error_code = error.response.get("Error", {}).get("Code")
+            if error_code not in {"404", "NoSuchBucket", "NotFound"}:
+                raise StorageConfigurationError(
+                    f"S3 bucket check failed for '{self.bucket}' (error {error_code or 'unknown'})"
+                ) from error
+            try:
+                self.client.create_bucket(Bucket=self.bucket)
+            except (BotoCoreError, ClientError) as create_error:
+                raise StorageConfigurationError(
+                    f"S3 bucket '{self.bucket}' could not be created"
+                ) from create_error
+        except BotoCoreError as error:
+            raise StorageConfigurationError("S3 storage is unreachable") from error
 
     async def save(self, upload: UploadFile, max_size: int | None = None) -> tuple[str, int]:
         storage_key = uuid4().hex
@@ -97,4 +110,22 @@ class S3FileStore:
         self.client.delete_object(Bucket=self.bucket, Key=storage_key)
 
 
-file_store = S3FileStore() if settings.storage_backend == "s3" else LocalFileStore()
+class StorageConfigurationError(RuntimeError):
+    """Raised when configured object storage cannot be initialized safely."""
+
+
+def build_file_store(configuration=settings):
+    if configuration.storage_backend == "local":
+        return LocalFileStore(configuration.storage_path)
+    if configuration.storage_backend == "s3":
+        return S3FileStore(configuration)
+    raise StorageConfigurationError(
+        f"Unsupported storage backend: {configuration.storage_backend}"
+    )
+
+
+@lru_cache(maxsize=1)
+def get_file_store():
+    """Initialize storage on first use, or during application startup."""
+
+    return build_file_store()

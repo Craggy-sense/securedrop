@@ -11,7 +11,7 @@ from .db import get_db
 from .models import FileRecord, ShareLink, User
 from .schemas import ShareCreateRequest, ShareCreatedResponse, ShareResponse
 from .security import hash_token, issue_share_token
-from .storage import file_store
+from .storage import get_file_store
 
 
 router = APIRouter(prefix="/shares", tags=["sharing"])
@@ -172,7 +172,7 @@ def download_shared_file(
     db.commit()
 
     file = share.file
-    response = file_store.download_response(file.storage_key, file.content_type, file.original_name)
+    response = get_file_store().download_response(file.storage_key, file.content_type, file.original_name)
     if response is None:
         raise HTTPException(status_code=404, detail="File content is unavailable")
     return response

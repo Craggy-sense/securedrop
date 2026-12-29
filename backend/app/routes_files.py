@@ -8,7 +8,7 @@ from .auth import get_current_user
 from .db import get_db
 from .models import FileRecord, User
 from .schemas import FileResponseModel
-from .storage import file_store
+from .storage import get_file_store
 
 
 router = APIRouter(prefix="/files", tags=["files"])
@@ -34,7 +34,7 @@ async def upload_file(
         raise HTTPException(status_code=415, detail="File type is not allowed")
 
     try:
-        storage_key, size_bytes = await file_store.save(upload, max_size=MAX_FILE_SIZE)
+        storage_key, size_bytes = await get_file_store().save(upload, max_size=MAX_FILE_SIZE)
     except ValueError:
         raise HTTPException(status_code=413, detail="File is too large")
 
@@ -76,7 +76,7 @@ def download_file(
     db: Session = Depends(get_db),
 ):
     record = get_owned_file(file_id, user, db)
-    response = file_store.download_response(
+    response = get_file_store().download_response(
         record.storage_key, record.content_type, record.original_name
     )
     if response is None:
@@ -91,6 +91,6 @@ def delete_file(
     db: Session = Depends(get_db),
 ):
     record = get_owned_file(file_id, user, db)
-    file_store.delete(record.storage_key)
+    get_file_store().delete(record.storage_key)
     db.delete(record)
     db.commit()

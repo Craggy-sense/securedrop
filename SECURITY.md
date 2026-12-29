@@ -20,6 +20,7 @@
 | Download-limit race | PostgreSQL row lock around access decision and counter update | PostgreSQL integration coverage planned |
 | Oversized upload | Streaming size limit and partial-file cleanup | Upload implementation |
 | Public object-storage exposure | Backend-only storage credentials and server-side authorization | S3 adapter and deployment configuration |
+| Misconfigured object storage | Storage is initialized through an explicit factory during application startup; permission and connectivity errors fail clearly | Storage adapter tests |
 | Brute-force authentication | Per-IP in-memory rate limit for login and registration | Rate limiter unit coverage planned |
 | Secret leakage in logs | Audit metadata excludes passwords, raw tokens, and file contents | Audit helper contract |
 
@@ -30,3 +31,4 @@
 - File type validation currently uses the client-provided MIME type. Production should add content signature inspection and malware scanning.
 - Database schema creation is currently startup-based. Production should use versioned Alembic migrations.
 - Audit events are persisted but an administrative audit viewer is not implemented yet.
+- The S3-compatible path has adapter-level tests but still needs a live RustFS/AWS integration test in CI.

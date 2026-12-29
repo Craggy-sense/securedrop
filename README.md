@@ -29,7 +29,9 @@ flowchart LR
 ```
 
 The browser never receives storage credentials. The API owns authentication,
-authorization, token validation, and storage access.
+authorization, token validation, and storage access. Storage is initialized through
+an explicit factory during application startup, so a broken S3 configuration fails
+with a clear startup error instead of appearing later as an upload failure.
 
 ## Local demo
 
